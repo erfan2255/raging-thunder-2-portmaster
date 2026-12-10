@@ -489,6 +489,37 @@ int main(int argc, char *argv[]) {
         SCREEN_WIDTH, SCREEN_HEIGHT,
         SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_SHOWN
     );
+    if (!g_window) {
+        const char *mali_candidates[] = {
+            "/usr/lib32/libMali.so",
+            "/usr/lib/arm-linux-gnueabihf/libMali.so",
+            "/lib32/libMali.so",
+            "/usr/lib/libMali.so",
+            "libMali.so",
+            NULL
+        };
+        for (int i = 0; mali_candidates[i] && !g_window; i++) {
+            if (mali_candidates[i][0] == '/' && access(mali_candidates[i], R_OK) != 0) continue;
+            setenv("SDL_VIDEO_EGL_DRIVER", mali_candidates[i], 1);
+            setenv("SDL_VIDEO_GL_DRIVER", mali_candidates[i], 1);
+            if (p_SDL_GL_SetAttribute) {
+                p_SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+                p_SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 1);
+                p_SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 1);
+                p_SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+                p_SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 16);
+            }
+            g_window = p_SDL_CreateWindow(
+                "Raging Thunder 2",
+                SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                SCREEN_WIDTH, SCREEN_HEIGHT,
+                SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_SHOWN
+            );
+            if (g_window) {
+                printf("[Loader] Loaded unified Mali EGL/GLES driver: %s\n", mali_candidates[i]);
+            }
+        }
+    }
 
     if (!g_window) {
         fprintf(stderr, "[Loader] SDL_CreateWindow failed: %s\n", p_SDL_GetError());
